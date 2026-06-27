@@ -9,7 +9,30 @@ if (!token) {
 
 const bot = new Bot(token);
 
+bot.command("start", async (ctx) => {
+  await ctx.reply(
+    "Send a photo with the caption /add to save it to my collection.\n\nThen use @" +
+      ctx.me.username +
+      " in any chat to send a random photo via inline mode.",
+  );
+});
+
+bot.command("count", async (ctx) => {
+  const count = getPhotoCount();
+  await ctx.reply(
+    `I have ${count} photo${count === 1 ? "" : "s"} in my collection.`,
+  );
+});
+
 bot.on("message:photo", async (ctx) => {
+  const caption = ctx.message.caption?.trim() ?? "";
+  if (caption !== "/add") {
+    await ctx.reply(
+      "To save a photo, send it with the caption /add",
+    );
+    return;
+  }
+
   const photo = ctx.message.photo.at(-1);
   if (!photo) return;
 
@@ -18,22 +41,6 @@ bot.on("message:photo", async (ctx) => {
   await ctx.reply(
     `Photo saved! I now have ${count} photo${count === 1 ? "" : "s"} in my collection.`,
   );
-});
-
-bot.on("message:text", async (ctx) => {
-  const text = ctx.message.text;
-  if (text === "/start") {
-    await ctx.reply(
-      "Send me photos to add them to my collection.\n\nThen use @" +
-        ctx.me.username +
-        " in any chat to send a random one via inline mode.",
-    );
-  } else if (text === "/count") {
-    const count = getPhotoCount();
-    await ctx.reply(
-      `I have ${count} photo${count === 1 ? "" : "s"} in my collection.`,
-    );
-  }
 });
 
 bot.on("inline_query", async (ctx) => {
@@ -53,6 +60,7 @@ bot.on("inline_query", async (ctx) => {
   const result = InlineQueryResultBuilder.photoCached(
     String(Date.now()),
     fileId,
+    { caption: "You came across this:" },
   );
 
   await ctx.answerInlineQuery([result], { cache_time: 0 });
